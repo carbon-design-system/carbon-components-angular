@@ -23,7 +23,7 @@ import { NgTemplateOutlet, AsyncPipe } from "@angular/common";
 	template: `
 		<header
 			class="cds--header"
-			[attr.aria-label]="brand + ' ' + name">
+			[attr.aria-label]="ariaLabel">
 			@if (skipTo) {
 				<a
 					class="cds--skip-to-content"
@@ -116,6 +116,12 @@ export class Header {
 	constructor(...args: unknown[]);
 
 	constructor() {}
+
+	protected get ariaLabel(): string | null {
+		const brand = typeof this.brand === "string" ? this.brand.trim() : "";
+		const name = this.name?.trim() ?? "";
+		return [brand, name].filter(Boolean).join(" ") || null;
+	}
 
 	public isTemplate(value) {
 		return value instanceof TemplateRef;
