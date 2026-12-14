@@ -21,6 +21,17 @@ import { RouterModule } from "@angular/router";
 })
 class HamburgerTest {}
 
+@Component({
+	template: `
+		<ng-template #brand><span>Template Brand</span></ng-template>
+		<cds-header [brand]="brand" [name]="name" />
+	`,
+	imports: [Header]
+})
+class TemplateBrandTest {
+	name: string;
+}
+
 describe("UI Shell Header", () => {
 	let component: Header;
 	let fixture: ComponentFixture<Header>;
@@ -28,7 +39,7 @@ describe("UI Shell Header", () => {
 
 	beforeEach(() => {
 		TestBed.configureTestingModule({
-			imports: [HamburgerTest],
+			imports: [HamburgerTest, TemplateBrandTest],
 			providers: []
 		});
 
@@ -66,6 +77,31 @@ describe("UI Shell Header", () => {
 		const nameElement = element.querySelector(".cds--header__name");
 		expect(nameElement).toBeDefined();
 		expect(nameElement.textContent).toContain(name);
+	});
+
+	it("should not include a missing name in the accessible label", () => {
+		expect(element.getAttribute("aria-label")).toBe("IBM");
+	});
+
+	it("should include a string brand and name in the accessible label", () => {
+		component.brand = "Foo Brand";
+		component.name = "Foo Name";
+		fixture.detectChanges();
+
+		expect(element.getAttribute("aria-label")).toBe("Foo Brand Foo Name");
+	});
+
+	it("should use the name for a template brand and omit an empty label", () => {
+		const templateFixture = TestBed.createComponent(TemplateBrandTest);
+		templateFixture.detectChanges();
+		const header: HTMLElement = templateFixture.nativeElement.querySelector("header");
+
+		expect(header.textContent).toContain("Template Brand");
+		expect(header.hasAttribute("aria-label")).toBe(false);
+
+		templateFixture.componentInstance.name = "Product Name";
+		templateFixture.detectChanges();
+		expect(header.getAttribute("aria-label")).toBe("Product Name");
 	});
 
 	it("should project a hamburger component", () => {
