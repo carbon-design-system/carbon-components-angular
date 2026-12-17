@@ -383,6 +383,11 @@ export class DatePicker implements
 				}
 			}
 		}
+		// Flatpickr creates its native mobile input outside Angular's template bindings.
+		const mobileInput = this.flatpickrInstance?.mobileInput;
+		if (mobileInput && mobileInput.disabled !== this.disabled) {
+			mobileInput.disabled = this.disabled;
+		}
 	}
 
 	@HostListener("focusin")
@@ -481,7 +486,7 @@ export class DatePicker implements
 	 * Opens the calendar "properly" when the calendar if it was already open.
 	 */
 	openCalendar(datepickerInput: DatePickerInput, event?: Event) {
-		if (this.readonly || this.skeleton) {
+		if (this.disabled || this.readonly || this.skeleton) {
 			return;
 		}
 
@@ -533,7 +538,7 @@ export class DatePicker implements
 		const addFocusCalendarListener = (element: HTMLInputElement) => {
 			element.addEventListener("keydown", (event: KeyboardEvent) => {
 				// Listeners are added just once, so a check is needed here.
-				if (this.readonly) {
+				if (this.disabled || this.readonly) {
 					return;
 				}
 				if (event.key === "Escape") {

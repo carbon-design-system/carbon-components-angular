@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { Component } from "@angular/core";
 import { DatePicker } from "./datepicker.component";
-import { FormsModule } from "@angular/forms";
+import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 
 @Component({
 	template: `
@@ -24,6 +24,14 @@ class DatePickerTest {
 	disabled = false;
 	invalid = false;
 	onValueChange() {}
+}
+
+@Component({
+	template: "<cds-date-picker [formControl]=\"control\" />",
+	imports: [DatePicker, ReactiveFormsModule]
+})
+class ReactiveDatePickerTest {
+	control = new FormControl(null);
 }
 
 describe("DatePicker", () => {
@@ -83,6 +91,44 @@ describe("DatePicker", () => {
 		fixture.detectChanges();
 		element = fixture.debugElement.query(By.css("input"));
 		expect(element.nativeElement.disabled).toBeTruthy();
+	});
+
+	it("should synchronize the native mobile input with the disabled binding", () => {
+		spyOnProperty(navigator, "userAgent", "get").and.returnValue("Android");
+		const mobileFixture = TestBed.createComponent(DatePickerTest);
+		mobileFixture.detectChanges();
+
+		const nativeInput = mobileFixture.nativeElement.querySelector("input.flatpickr-mobile") as HTMLInputElement;
+		expect(nativeInput).not.toBeNull();
+		expect(nativeInput.disabled).toBeFalse();
+
+		mobileFixture.componentInstance.disabled = true;
+		mobileFixture.detectChanges();
+		expect(nativeInput.disabled).toBeTrue();
+
+		mobileFixture.componentInstance.disabled = false;
+		mobileFixture.detectChanges();
+		expect(nativeInput.disabled).toBeFalse();
+	});
+
+	it("should synchronize the native mobile input with a reactive form control", () => {
+		spyOnProperty(navigator, "userAgent", "get").and.returnValue("Android");
+		const mobileFixture = TestBed.createComponent(ReactiveDatePickerTest);
+		const { control } = mobileFixture.componentInstance;
+		control.disable();
+		mobileFixture.detectChanges();
+
+		const nativeInput = mobileFixture.nativeElement.querySelector("input.flatpickr-mobile") as HTMLInputElement;
+		expect(nativeInput).not.toBeNull();
+		expect(nativeInput.disabled).toBeTrue();
+
+		control.enable();
+		mobileFixture.detectChanges();
+		expect(nativeInput.disabled).toBeFalse();
+
+		control.disable();
+		mobileFixture.detectChanges();
+		expect(nativeInput.disabled).toBeTrue();
 	});
 
 	it("should set date format to m/d/Y", () => {
