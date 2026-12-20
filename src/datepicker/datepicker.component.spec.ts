@@ -85,6 +85,51 @@ describe("DatePicker", () => {
 		expect(element.nativeElement.disabled).toBeTruthy();
 	});
 
+	it("should focus today's date on forward Tab from an open input", async() => {
+		const keyboardFixture = TestBed.createComponent(DatePicker);
+		try {
+			keyboardFixture.componentInstance.flatpickrOptions = { disableMobile: true };
+			keyboardFixture.detectChanges();
+			await keyboardFixture.whenStable();
+
+			const input = keyboardFixture.nativeElement.querySelector("input") as HTMLInputElement;
+			input.focus();
+
+			const today = document.querySelector(".flatpickr-calendar.open .flatpickr-day.today") as HTMLElement;
+			expect(today).not.toBeNull();
+			const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+			input.dispatchEvent(tab);
+
+			expect(tab.defaultPrevented).toBeTrue();
+			expect(document.activeElement).toBe(today);
+		} finally {
+			keyboardFixture.destroy();
+		}
+	});
+
+	it("should close on forward Tab from a calendar day without cancelling native tab order", async() => {
+		const keyboardFixture = TestBed.createComponent(DatePicker);
+		try {
+			keyboardFixture.componentInstance.flatpickrOptions = { disableMobile: true };
+			keyboardFixture.detectChanges();
+			await keyboardFixture.whenStable();
+
+			const input = keyboardFixture.nativeElement.querySelector("input") as HTMLInputElement;
+			input.focus();
+			const day = document.querySelector(".flatpickr-calendar.open .flatpickr-day.today") as HTMLElement;
+			day.focus();
+
+			const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+			day.dispatchEvent(tab);
+
+			expect(document.querySelector(".flatpickr-calendar.open")).toBeNull();
+			expect(document.activeElement).toBe(input);
+			expect(tab.defaultPrevented).toBeFalse();
+		} finally {
+			keyboardFixture.destroy();
+		}
+	});
+
 	it("should set date format to m/d/Y", () => {
 		fixture = TestBed.createComponent(DatePickerTest);
 		element = fixture.debugElement.query(By.css("cds-date-picker"));
