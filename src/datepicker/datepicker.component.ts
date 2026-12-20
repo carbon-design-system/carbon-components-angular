@@ -513,12 +513,28 @@ export class DatePicker implements
 	}
 
 	protected updateCalendarListeners() {
+		this.flatpickrInstance.calendarContainer?.addEventListener("keydown", this.onCalendarKeydown);
 		const calendarContainer = document.querySelectorAll(".flatpickr-calendar");
 		Array.from(calendarContainer).forEach(calendar => {
 			calendar.removeEventListener("click", this.preventCalendarClose);
 			calendar.addEventListener("click", this.preventCalendarClose);
 		});
 	}
+
+	protected onCalendarKeydown = (event: KeyboardEvent) => {
+		const picker = this.flatpickrInstance;
+		if (event.key !== "Tab" || event.shiftKey || event.defaultPrevented || !picker?.isOpen ||
+			picker.config.inline || !(event.target instanceof Element) || !event.target.closest(".flatpickr-day")) {
+			return;
+		}
+
+		// Flatpickr appends the calendar outside the form. Resume native Tab order at the input.
+		const input = this.range && this.rangeInput
+			? this.rangeInput.input.nativeElement
+			: picker.altInput || this.input.input.nativeElement;
+		input.focus();
+		picker.close();
+	};
 
 	/**
 	 * Handles the initialization of event listeners for the datepicker input and range input fields.
@@ -535,6 +551,15 @@ export class DatePicker implements
 				// Listeners are added just once, so a check is needed here.
 				if (this.readonly) {
 					return;
+				}
+				if (event.key === "Tab" && !event.shiftKey && !event.defaultPrevented &&
+					this.flatpickrInstance.isOpen && !this.flatpickrInstance.config.inline &&
+					(!this.range || element === this.rangeInput?.input.nativeElement)) {
+					const today = this.flatpickrInstance.calendarContainer?.querySelector(".flatpickr-day.today:not(.flatpickr-disabled)");
+					if (today) {
+						event.preventDefault();
+						today.focus();
+					}
 				}
 				if (event.key === "Escape") {
 					this.flatpickrInstance.close();
